@@ -1,0 +1,20 @@
+cff-version: "1.2.0"
+message: "Please cite the research preprint using the preferred citation below."
+title: "Exponent Gaps for Gradient Descent in Fixed Dimension"
+authors:
+  - family-names: "Xu"
+    given-names: "Yijie"
+    affiliation: "Independent Researcher"
+version: "1.0.0"
+url: "https://github.com/re-tourist/exponent-gaps-gradient-descent"
+preferred-citation:
+  type: unpublished
+  title: "Exponent Gaps for Gradient Descent in Fixed Dimension"
+  authors:
+    - family-names: "Xu"
+      given-names: "Yijie"
+      affiliation: "Independent Researcher"
+  year: 2026
+  version: "1.0.0"
+  notes: "Research preprint"
+  url: "https://github.com/re-tourist/exponent-gaps-gradient-descent"

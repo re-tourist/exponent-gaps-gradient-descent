@@ -1,0 +1,987 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm,footskip=12mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+% Preserve scalable delimiters when copying text from a pdfLaTeX build.
+\ifdefined\pdfglyphtounicode
+  \pdfglyphtounicode{parenleftbig}{0028}
+  \pdfglyphtounicode{parenrightbig}{0029}
+  \pdfglyphtounicode{bracketleftbig}{005B}
+  \pdfglyphtounicode{bracketrightbig}{005D}
+  \pdfglyphtounicode{vextendsingle}{007C}
+  \pdfglyphtounicode{parenleftbigg}{0028}
+  \pdfglyphtounicode{parenrightbigg}{0029}
+\fi
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage[unicode,hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Exponent Gaps for Gradient Descent in Fixed Dimension},
+  pdfauthor={Yijie Xu},
+  pdfsubject={Optimization and Control (math.OC), Machine Learning (cs.LG)},
+  pdfkeywords={Gradient descent; Fixed dimension; Convergence rates; Stepsize schedules; Optimization complexity.},
+  pdfdisplaydoctitle=true
+}
+
+\setlength{\emergencystretch}{2em}
+\setlist{nosep,leftmargin=1.6em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\theoremstyle{definition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathbb N}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\head}[1]{\par\smallskip\noindent\textbf{#1.}\enspace}
+
+\DeclareMathOperator{\argmin}{argmin}
+\newcommand{\rate}{\widehat p_d}
+\newcommand{\arate}{\widehat q_d}
+\newcommand{\e}{\varepsilon}
+\newcommand{\De}{\Delta}
+\DeclareMathOperator{\sgn}{sign}
+\newcommand{\fd}{\mathcal F}
+\newcommand{\suppgap}{\mathcal L}
+\newcommand{\Gpot}{\mathcal G}
+\newcommand{\Menv}{\mathcal M}
+\newcommand{\pos}[1]{\left[#1\right]_+}
+
+\title{Exponent Gaps for Gradient Descent\\in Fixed Dimension}
+\author{Yijie Xu\\[3pt]\normalsize Independent Researcher}
+\date{}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+How much can a predetermined stepsize schedule for gradient descent gain by knowing the dimension? For smooth convex minimization with nonnegative steps, let $p_d^\star$ be the best polynomial exponent for a prescribed horizon, and $q_d^\star$ the best exponent guaranteed at every time by a single infinite schedule. We prove that the gaps above the unrestricted exponents $p=\log_2(1+\sqrt2)$ and $q=2p/(1+p)$ both decay as $\exp(-\Theta(d))$. For the converse we realize arbitrarily scaled chains of planar trajectories in $O(\log(1/\varepsilon))$ dimensions, at a cost of $O(\varepsilon^2)$ in the exponent. A self-similar family of supporting lines handles long intervals. A small variation of the angles between successive directions prevents interference two transfers apart. For achievability we perturb a balanced silver recursion and use a rank bound for nearly tight support inequalities to certify the perturbed steps. All exponents concern the last iterate.
+\par\medskip\noindent\textbf{Keywords.} Gradient descent; Fixed dimension; Convergence rates; Stepsize schedules; Optimization complexity.
+\end{abstract}
+
+\section{The two optimization problems}
+Let $\fd_L(\R^d)$ consist of convex differentiable functions on $\R^d$ with $L$-Lipschitz gradient and a minimizer, where $L>0$. For a list $h$ of deterministic finite nonnegative numbers fixed before any oracle calls, put
+\[
+ x_i=x_{i-1}-(h_i/L)\nabla f(x_{i-1}), \qquad
+ R_{n,d}(h)=
+ \sup_{\substack{f\in\fd_L(\R^d),\,x_*\in\argmin f\\ x_0\ne x_*}}
+ \frac{2(f(x_n)-f(x_*))}{L\norm{x_0-x_*}^2}.
+\]
+A list may use $d$. The instance in the supremum may depend on the whole prefix and on $n$. We normalize $L=1$ by dividing $f$ by $L$. Define
+\begin{align*}
+ p_d^\star &=\sup\{\nu:\ \exists K<\infty\ \forall n\ge1\ \exists h\in[0,\infty)^n,\ 
+                       R_{n,d}(h)\le K n^{-\nu}\},\\
+ q_d^\star &=\sup\{\nu:\ \exists K<\infty\ \exists h\in[0,\infty)^{\N}\ \forall n\ge1,\ 
+                       R_{n,d}(h_{1:n})\le K n^{-\nu}\}.
+\end{align*}
+In particular $K$ may depend on $d$ and $\nu$. All logarithms without subscripts are natural. Write
+\[
+ \rho=1+\sqrt2,\qquad p=\log_2\rho,\qquad \alpha=1/p,\qquad q=2/(1+\alpha).
+\]
+
+\begin{theorem}[Dimension dependence]\label{thm:main}
+There are absolute constants $c_*,C_*>0$ such that for every integer $d\ge1$, both
+$p_d^\star-p$ and $q_d^\star-q$ belong to the interval
+\[
+ \big[\,2^{-13000002d},\ C_* e^{-c_*d}\,\big].
+\]
+\end{theorem}
+Thus each gap is strictly positive, and the logarithm of its reciprocal is of order $d$ as $d\to\infty$. The estimates allow different decay constants for the two gaps. We do not assert attainment of either supremum.
+
+\subsection{Context and scope}
+The silver schedule of Altschuler and Parrilo \cite{AP} achieves exponent $p$ in all dimensions. For the anytime question of Kornowski and Shamir \cite{KS}, Zhang, Lee, Du and Chen \cite{ZLDC} achieve $q$. The lower bounds of Jung, Cho and Yun \cite{JCY} and Ye and Liu \cite{YL} use large steps as checkpoints. Ye and Liu identify the two unrestricted exponents. Jeong and Hong \cite{JH} prove a sharp terminal bound for arbitrary real steps and a stronger counting theorem. Bell \cite[Sec.~9]{Bell} asks about the rates in fixed dimension. A lower bound whose dimension grows with the horizon need not bound $p_d^\star$ at any fixed $d$.
+
+Our converse uses the power potential and splitting inequality of Jeong and Hong \cite[Sec.~3]{JH}. We include the needed special case of the inequality. The scalar tests are from Ye and Liu \cite[Lem.~D.1]{YLe}. The planar construction draws on \cite{JCY,YL,Bell,JH}. In particular, Ye and Liu \cite[Sec.~4, n.~14]{YL} already describe logarithmic spirals. The new issue here is to reuse directions across very different spatial scales while keeping every support valid for the same convex function. The coding argument uses a standard snowflake embedding, for which we give a direct proof.
+
+The other direction uses smooth interpolation \cite{THG}, the concatenation method of Zhang and Jiang \cite{ZJ} and the anytime scheduling principle of \cite{ZLDC}. We include the construction from our earlier fixed-dimension note in full. Its essential step is a dimension-dependent certificate for a tree with one connector longer than the usual validity threshold. Neither direction uses the other.
+
+\subsection{Quantitative statements and proof of the main theorem}
+We use $a\lesssim b$ to mean $a\le Cb$ with an absolute constant. Bounds denoted by $O(\cdot)$ have the same convention unless otherwise stated. A record includes ties.
+
+\begin{theorem}[Converse]\label{thm:converse}
+There are positive absolute constants $\e_0,C_0,C_1,C_2,C_3,C_4,c_0$ with the following property. For $0<\e<\e_0$, $d\ge C_4(1+\log(1/\e))$ and $n\ge1$ set
+\begin{equation}\label{eq:params}
+ B=C_1(1+\log n),\quad X_0=e^{C_0/\e^2} B^{C_0},\quad
+ Z=C_3 n X_0^\alpha,\quad \beta=\alpha-C_2\e^2\ge\alpha/2 .
+\end{equation}
+For any nonnegative list of length $n$, write $r=R_{n,d}(h)$ and $N(H)=\#\{i\le n:h_i\ge H\}$. If $r\le1$ and $0<H\le\e^{20}/r$, then
+\begin{equation}\label{eq:count}
+ 1+N(H)\le Z H^{-\beta}.
+\end{equation}
+For all lists, regardless of $r$,
+\begin{equation}\label{eq:conclusion}
+ r\ge \e^{20} Z^{-1/\beta},\qquad
+ r\ge c_0\e^{20} Z^{-2/(1+\beta)}\quad\text{if } h_n=\max_{i\le n} h_i .
+\end{equation}
+\end{theorem}
+
+\begin{theorem}[Achievable exponents]\label{thm:fd}
+For each $d\ge1$ there is an explicitly specified $\rate$ with
+\[
+ p+2^{-13000000d}\le\rate<3/2,\qquad \arate=\frac{2\rate}{1+\rate}>q .
+\]
+There is an absolute $C$ such that both of the following hold.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item At each prescribed $N\ge1$ a positive list of length $N$ gives $R_{N,d}\le e^{Cd}N^{-\rate}$.
+\item One infinite positive list gives $R_{N,d}\le e^{Cd}N^{-\arate}$ at all $N\ge1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main} from Theorems~\ref{thm:converse} and~\ref{thm:fd}]
+By Theorem~\ref{thm:fd}, $\arate-q=2(\rate-p)/((1+\rate)(1+p))\ge(\rate-p)/4$. This proves the two lower bounds on the gaps.
+
+For all sufficiently large $d$, choose $\e=\exp(-d/(2C_4))$. At this fixed $d$, $\log Z/\log n\to1$. The first bound in \eqref{eq:conclusion} gives $p_d^\star\le1/\beta$. Every unbounded infinite list has infinitely many records, so the second bound precludes an anytime exponent larger than $2/(1+\beta)$ for such a list. A bounded list has $R_{n,d}\gtrsim_h 1/n$ by \eqref{eq:scalar} below. Thus $q_d^\star\le 2/(1+\beta)$. These two upper bounds differ from $p,q$ by at most $C\e^2$. For the remaining finitely many $d$, the scalar bound $r\gtrsim n^{-4}$ in \eqref{eq:scalar} suffices after increasing $C_*$. No estimate here exchanges a limit in $n$ with one in $d$.
+\end{proof}
+
+\head{Proof outline}
+At a threshold $X$ we cut the list at steps larger than $X$. An interval between cuts is a gap. To control the number of cuts we need a product estimate over successive gaps. We first construct a transfer for one gap, then place many transfers in one low-dimensional space. Transfers have prescribed inputs and outputs and are used only to test a given list. Long chains can be broken into blocks because we need to work only above $X_0$. Integration over thresholds completes the proof of Theorem~\ref{thm:converse}. The proof of Theorem~\ref{thm:fd} starts in Section~\ref{sec:upper}.
+
+\section{A planar transfer for arbitrarily long gaps}\label{sec:plane}
+For a finite nonnegative convex function $K$ with $K(0)=0$ we use the Moreau envelope
+\[
+ \Menv K(y)=\min_z\{K(z)+\tfrac12\norm{y-z}^2\}.
+\]
+It is convex by joint convexity, and vanishes at zero. At $y=z+g$ with $g\in\partial K(z)$ the unique minimizer is $z$. Indeed this is the subgradient optimality condition. The affine lower support of $K$ at $z$ and the trial point $z$ in the minimum show
+\[
+ 0\le \Menv K(y+w)-\Menv K(y)-\ip gw\le\tfrac12\norm w^2.
+\]
+Thus the gradient is $g$. For any two such pairs, monotonicity gives $\ip{g-g'}{z-z'}\ge0$, so $\norm{g-g'}\le\norm{y-y'}$. We call $z$ the support point of the query $y$. A maximum that preserves the value at $z$ preserves this subgradient.
+
+\subsection{Parameters and the horizontal supports}
+Fix $0<\e<\e_0$ and $X\ge e^{C_0/\e^2}$. We will use at most $m\le X^{1/512}$ transfers in a single construction. For $1\le i\le m$ set
+\begin{align}
+ c=1+\e^2,\quad a=\e^6 X,\quad
+ \lambda=\e^{16},\quad \eta=\lambda a/2,\quad
+ R=2c/\lambda-1,\quad A=ca-\eta,\label{eq:gridpar}\\
+ \lambda_i=\lambda+(m+1-i)X^{-1/4},\qquad \sigma_i=\sqrt{1+\lambda_i^2}.\label{eq:taper}
+\end{align}
+Here $R$ is a scale ratio. All smallness comparisons in the construction are uniform. In particular $\e^{-r_1} X^{-r_2}=o(1)$ as $\e\downarrow0$ for any fixed $r_1,r_2>0$. We choose $C_0$ sufficiently large for the arc estimate below and then take $\e_0$ sufficiently small.
+
+Consider the convex function
+\[
+ G(x)=\sup_{k\in\mathbb Z}\{c R^k x-A R^{2k}\}.
+\]
+The lines of indices $k-1,k$ meet at $aR^k$ with value $\eta R^{2k}$, by $A(R+1)=caR$. These crossings are ordered, so each line is active between its two crossings. In particular $G(0)=0$, $G(x)\le\eta$ for $0\le x\le a$, and on $x\ge0$
+\begin{equation}\label{eq:grid}
+ G(Rx)=R^2G(x),\qquad
+ G(x)\ge\lambda x^2/(2a),\qquad
+ G(x)\ge P(x-a)+\eta\quad(\lambda\le P\le c).
+\end{equation}
+The second inequality follows by interpolation between consecutive crossings on the parabola. The third uses lines $-1,0$ and $c/R<\lambda$.
+
+Each transfer uses half of every step in a gap and half of the cut at its end. The factor $1/2$ will come from averaging two smooth functions. For now denote these effective gap steps by $t_l\in[0,X/2]$, their total by $S$, and the effective cut by $b>X/2$.
+
+\begin{lemma}[Single transfer]\label{lem:plane}
+For each $i$, each finite gap, possibly empty, and each such $b$, there is a finite convex $K_i\ge0$ on $\R^2$ with $K_i(0)=0$ and numbers $L_i,Y_i$ such that
+\begin{equation}\label{eq:length}
+ a/2\le L_i\le (cS+2a)\exp(C\e^8 S/X),\qquad 1\le Y_i\le X^{1/8}.
+\end{equation}
+On $\Menv K_i$, starting at $(L_i,0)$ and taking the gap steps in order followed by $b$ gives
+\begin{equation}\label{eq:out}
+ (Y_i+b-1)(-\lambda_i,1).
+\end{equation}
+Through the query at the cut, the vertical query coordinates belong to $[0,Y_i]$ and every support point $(x,v)$ satisfies
+\begin{equation}\label{eq:floor}
+ x>0,\qquad 0\le v\le Y_i,\qquad K_i(x,v)\ge\max\{\eta,G(x)\}.
+\end{equation}
+For each $x$, $K_i(x,v)$ is nonincreasing in $v$ and constant on $[Y_i,\infty)$. Its defining affine functions are given in \eqref{eq:faces} below.
+\end{lemma}
+
+\begin{proof}
+We work backwards from the last query. We first describe how to turn toward the horizontal direction and then how to continue indefinitely on successively steeper lines.
+
+\head{Arc}
+Set
+\[
+ P_i=\lambda_i+\frac{a}{b-1},\quad
+ \Theta=\pi/2-\arctan P_i,\qquad
+ u=u_i=\Theta^{-1}\log(c/\sqrt{1+P_i^2}).
+\]
+Since $P_i=O(\e^6)$, $u$ lies between two positive absolute multiples of $\e^2$. Write $e_\phi=(\cos\phi,\sin\phi)$, $e_\phi^\perp=(-\sin\phi,\cos\phi)$ and
+\[
+ \varrho(\phi)=c e^{-u\phi},\quad g_\phi=\varrho(\phi)e_\phi=(P,Q),\quad
+ N_\phi=e_\phi/u+e_\phi^\perp,\qquad 0\le\phi\le\Theta.
+\]
+Thus $g_\Theta=(P_i,1)$ and $g_0=(c,0)$. The normal $N_\phi$ supports the arc at $g_\phi$, since
+$\frac{\dd}{\dd\psi}\ip{N_\phi}{g_\psi}=-(u+1/u)\varrho(\psi)\sin(\psi-\phi)$.
+We will also need
+\begin{equation}\label{eq:arcineq}
+ P_i\le P\le c,\qquad 0\le\lambda_i Q\le P,\qquad Q^2\le1+3u(P-P_i).
+\end{equation}
+Indeed $P$ is decreasing in $\phi$, $Q/P\le1/P_i$, and
+\[
+ \frac{\dd Q}{\dd P}=\frac{u\sin\phi-\cos\phi}{\sin\phi+u\cos\phi}\le u.
+\]
+It follows that $Q\le1+u(P-P_i)$, which gives \eqref{eq:arcineq}. The vertical component can exceed one.
+
+\head{Discrete backward steps}
+In coordinates before reflection and translation, start at $r=g_\Theta$. Define
+\[
+ \Xi(\phi)=\int_\phi^\Theta \varrho(\psi)e^{(\psi-\phi)/u}\dd\psi,\qquad
+ W(\phi)=g_\phi+\Xi(\phi)N_\phi.
+\]
+Then $\Xi'=-\varrho-\Xi/u$ and
+\[
+ W'=-\big((u+1/u)\varrho+(1+1/u^2)\Xi\big)e_\phi.
+\]
+While on the arc, maintain $r=g_\Phi+\xi N_\Phi$, $0\le\xi\le\Xi(\Phi)$. For $0\le\phi\le\Phi$,
+\[
+ 0\le\xi_\phi:=\ip{r}{e_\phi^\perp}
+ \le\ip{W(\Phi)}{e_\phi^\perp}
+ \le\ip{W(\phi)}{e_\phi^\perp}=\Xi(\phi).
+\]
+The first two comparisons use $\sin(\Phi-\phi)\ge0$ and $\ip{N_\Phi}{e_\phi^\perp}=\sin(\Phi-\phi)/u+\cos(\Phi-\phi)\ge0$. The last comparison integrates $W'$.
+
+Read the gap in reverse. For the next effective step $t$ put
+\[
+ H(\phi)=1+\frac{\xi_\phi/u-\ip{r}{e_\phi}}{\varrho(\phi)}.
+\]
+Since $H(\Phi)=0$, if $0\le t<H(0)$ there is a $\phi$ with $H(\phi)=t$. Then
+$r+t g_\phi=g_\phi+\xi_\phi N_\phi$, which preserves the invariant. If $t\ge H(0)$, take the horizontal slope $g_0$. The support abscissa before translation satisfies $r_1+(t-1)c\ge r_2/u$. We continue horizontally from this step onward.
+
+Throughout the arc the two coordinates are nondecreasing in backward order. Before the first horizontal update both are bounded by $M=\exp(C/\e^2)\le X^{1/8}$ by the integral for $\Xi$ and the formula for $N_\phi$. Here $C$ is absolute and independent of $C_0$ for sufficiently small $\e$. Take $Y=Y_i$ to be the last vertical coordinate on the arc, also when the gap ends there. Then $1\le Y\le M$.
+
+\head{Realizing the queries}
+Let $a_i=a-\lambda_i Y$ and map $r$ to the query $(a_i+r_1,Y-r_2)$. Define $K_i$ as the supremum of zero and all the functions in \eqref{eq:faces}.
+\begin{equation}\label{eq:faces}
+ \begin{aligned}
+ &P(x-a_i)-Q(v-Y)+\eta,\qquad P(x-a_i)+\eta
+       &&((P,Q)=g_\phi,\ 0\le\phi\le\Theta),\\
+ &c R^k x-A R^{2k} &&(k=1,2,\ldots).
+ \end{aligned}
+\end{equation}
+The high-index lines tend uniformly to $-\infty$ on compact sets. The arc is compact and all its intercepts are at most $-\eta+O(M)<0$, since $P\ge\lambda$. Thus $K_i$ is finite and continuous with minimum zero at the origin. The horizontal versions of the arc faces ensure the asserted constancy for $v\ge Y$.
+
+For an arc query $r=g_\phi+\xi N_\phi$ the proposed gradient is $(P,-Q)$ and its support point is $(a_i+r_1-P,Y-r_2+Q)$. Here $x>0$ since $a\gg M$, and $v\in[0,Y]$ since $r_2\le Y$ and $(N_\phi)_2\ge0$. The normal comparison makes the proposed face maximal among the tilted faces, with value $\eta+\xi\varrho(\phi)/u$. Their horizontal versions cannot be larger. For $x\ge a$ the horizontal lines, including the lifted line of slope $c$, dominate $G$ collectively. For $x\le a$ the bound $\eta$ suffices. The high-index lines are inactive on the arc since $x\le a+M$ lies below their first crossing with the lifted line, as checked next. These facts give \eqref{eq:floor} and the required envelope gradient. The cut query is the initial $r=g_\Theta$. Subtracting $b(P_i,-1)$ there gives $(a_i-(b-1)P_i,Y+b-1)$, which is \eqref{eq:out}.
+
+\head{Horizontal continuation}
+Put $p_l=cR^l$ for $l\ge0$. The line of slope $p_0$ in \eqref{eq:faces} is lifted by $c(a-a_i)$ from the corresponding line of $G$. The consecutive crossings now occur at
+\[
+ T_1=aR+\frac{a-a_i}{R-1},\qquad T_l=aR^l\quad(l\ge2).
+\]
+They remain ordered since $a-a_i\le M$ and $aR/X\to\infty$. At $v=0$ and $x\ge a_i+Y/u$ every tilted face is bounded by the line of slope $p_0$. Indeed $(x-a_i,Y)$ is $Y N_0$ plus a nonnegative horizontal vector, and $P\le c$. The value there is at least $\eta$. Thus in this region the active horizontal lines provide valid two-dimensional subgradients, including convex combinations at a crossing.
+
+If the arc procedure first takes a horizontal step $t$, its support abscissa is $z=a_i+r_1+(t-1)c\ge a_i+Y/u$. Its new query has abscissa $w=z+c\le a+M+cX/2<T_1$ and vertical coordinate zero. Use the following induction for all remaining backward steps. The current query is $w=z+g$, where $g$ is an active horizontal slope or a convex combination at a crossing. Its level $l$ is the largest index used with positive weight. Then $g\le p_l$ and $z\le T_{l+1}$. We seek
+\[
+ z'=w+(t-1)g',\qquad w'=z'+g'=w+t g'
+\]
+with $g'$ active at $z'$ and $z'\ge z$.
+\begin{itemize}
+\item If $0\le t<1$, solve $z'+(1-t)g'=w$ along the subgradient graph of the horizontal polyline, starting at $(z,g)$. The left side increases continuously and strictly along the graph, including the vertical segments, from at most $w$ to infinity. This gives $g'\ge g$, and $z'\le w\le T_{l+1}+p_l<T_{l+2}$. At $t=0$ the current pair works.
+\item If $t\ge1$, try $g'=p_l$. When $z'\le T_{l+1}$ this is active, since $z'\ge z$. Otherwise use $g'=p_{l+1}$. Now $T_{l+1}<z'\le T_{l+1}+p_l+Xp_{l+1}/2<T_{l+2}$.
+\end{itemize}
+All these comparisons use $aR\gg X$. The support never retreats, and the level increases by at most one. For a transition to $l+1$ both cases give
+\[
+ w\ge T_{l+1}-Xp_l,\qquad w'\le T_{l+1}+2Xp_{l+1}.
+\]
+In the second case the lower bound follows from the failed trial with $p_l$. In the first case $z'\ge T_{l+1}$ is necessary for an increase. From the query entering level $l$ to the query just before leaving it, the displacement is therefore at least $a R^{l+1}/2$. For $l=0$ use the initial bound $a+M+cX/2$. For $l\ge1$ subtract $T_l+2Xp_l$ from $T_{l+1}-Xp_l$ and use $T_1=aR+O(M)$. Each unit of effective gap mass within level $l$ moves the query by at most $p_l$. These disjoint intervals charge at least $aR/(2c)$ per level increase.
+
+If $k$ is the highest level reached, taking $k=0$ also for a gap ending on the arc, then $k\le 2cS/(aR)$. Every backward step adds its stepsize times a gradient with horizontal component at most $cR^k$. Thus the initial query in forward time has vertical coordinate zero and abscissa
+\[
+ a/2\le a_i+P_i\le L_i\le a_i+P_i+cR^kS
+ \le(2a+cS)\exp\!\left(\frac{2c S\log R}{aR}\right).
+\]
+This proves \eqref{eq:length}, since $\log R/(aR)\lesssim\e^8/X$. Every backward update used an active subgradient at its new support, so reversing the order gives exactly the forward iteration. In the empty gap $L_i=a_i+P_i$ and $Y_i=1$.
+\end{proof}
+
+\section{Simultaneous realization at arbitrary scales}\label{sec:joint}
+The next result allows completely unrestricted ratios between the spatial scales. No dimension is charged for the number of distinct orders of magnitude of those scales.
+
+\begin{lemma}[Joint supports]\label{lem:joint}
+Use \eqref{eq:gridpar}--\eqref{eq:taper} and $1\le m\le X^{1/512}$. Take $m$ transfers from Lemma~\ref{lem:plane}, with possibly different gaps and cuts $b_i$, and choose arbitrary $s_i>0$. In dimension at most $C(1+\log(1/\e))$ one can choose orthonormal pairs $(e_i,v_i)$ such that
+\[
+ v_i-\lambda_i e_i=\sigma_i e_{i+1}\quad(i<m),\qquad
+ v_m\perp\operatorname{span}\{e_i:1\le i\le m\}+\operatorname{span}\{v_i:i<m\}.
+\]
+For the function
+\begin{equation}\label{eq:joint}
+ K(z)=\max_{1\le j\le m}s_j^2K_j(\ip{z}{e_j}/s_j,\ip{z}{v_j}/s_j)
+\end{equation}
+the $i$th term is active at every $s_i(xe_i+v v_i)$ with $(x,v)$ a support point of transfer $i$.
+In particular if
+\begin{equation}\label{eq:match}
+ s_{i+1}L_{i+1}=s_i(Y_i+b_i-1)\sigma_i\quad (i<m),
+\end{equation}
+then $\Menv K$ realizes all the transfers in order from $s_1L_1e_1$.
+\end{lemma}
+
+\begin{proof}
+\head{Coding the scales}
+Fix a small absolute $\tau_0>0$ to be specified. Put $M_0=\lceil\log R/\tau_0\rceil$ and $\tau=\log R/M_0$. Write $\log s_i/\tau=k_i+t_i$ with $k_i$ an integer and $0\le t_i<1$. Give index $i$ the label
+\[
+ (i\bmod 5,\ k_i\bmod M_0).
+\]
+Assign orthogonal spaces to distinct labels. We use unit vectors $w_i$ in those spaces with nonnegative inner products $\theta_{ij}=\ip{w_i}{w_j}$ and, for distinct indices with equal labels,
+\begin{equation}\label{eq:code}
+ 1-\theta_{ij}\ge \kappa\big(|t_i-t_j|+X^{-1/20}\big)
+\end{equation}
+for an absolute $\kappa>0$. Let $w_0$ be a separate unit vector orthogonal to all of them.
+
+Here is a direct construction in constant dimension per label, a special case of the snowflake embedding principle \cite{NN}. Fix a sufficiently large absolute integer $l$. Use the real and imaginary parts of the $l$ functions
+\[
+ F_j(t)=\sum_{\substack{k\ge0\\ k\equiv j\bmod l}} 2^{-k/2}\exp(\mathrm i\,2^k t),
+ \qquad 0\le j<l.
+\]
+If $\delta=|t-t'|>0$, choose $k$ with $1/2<2^k\delta\le1$. In the component containing $k$ its term has difference of magnitude at least $c'2^{-k/2}$. The remaining terms in this component contribute at most $C 2^{-k/2}2^{-l/2}$ by geometric summation, using $2^h\delta$ to bound the exponential difference for $h<k$ and two for $h>k$. Hence the squared distance is at least a constant times $\delta$. Append the scalar $i/m$. These features have bounded norm, so scale them uniformly to norm at most $1/3$ and lift to unit length by appending a positive coordinate. Inner products are nonnegative and squared distances can only increase in the lift. Since $m^{-2}\ge X^{-1/256}$ this proves \eqref{eq:code}. There are $5M_0=O(1+\log(1/\e))$ labels.
+
+\head{Successive directions}
+Take $D_1$ to be the smaller positive root of
+$D\sqrt{1-D^2}=\lambda/\sqrt{1+\lambda^2}$. Recursively set
+\[
+ A_i=\sqrt{1-D_i^2},\qquad D_{i+1}=\frac{\lambda_i}{\sigma_i A_i},\qquad
+ e_i=A_i w_i-D_i w_{i-1}.
+\]
+The map $D\mapsto \lambda_i/(\sigma_i\sqrt{1-D^2})$ sends $[0,3\lambda]$ into itself with derivative at most $1/2$. Its value at $D_1$ differs from $D_1$ by $O(mX^{-1/4})$. Consequently
+\begin{equation}\label{eq:contraction}
+ |A_i-A_1|+|D_i-D_1|\le C m X^{-1/4}.
+\end{equation}
+Residue classes ensure unit length and $\ip{e_i}{e_{i+1}}=-A_i D_{i+1}=-\lambda_i/\sigma_i$. Therefore $v_i=\lambda_i e_i+\sigma_i e_{i+1}$ makes an orthonormal pair with $e_i$. Take $v_m$ on a separate axis. This proves the dimension and angle assertions.
+
+\head{Reserving a small part of every support}
+Fix a target support $(x,v)$ of transfer $i$ and write $q_0=K_i(x,v)$. Consider any foreign nonzero face of transfer $j\ne i$. Before scaling let its slope be $g=P e_j-Qv_j$ and its intercept be $-B_0+E_0$. For arc faces and their horizontal versions,
+\[
+ B_0=Pa-\eta\ge\eta,\qquad E_0=(P\lambda_j+Q)Y_j\le C X^{1/8}.
+\]
+For high-index lines $P=cR^k$, $Q=0$, $B_0=A(P/c)^2$, $E_0=0$. In both cases
+\begin{equation}\label{eq:nominal}
+ B_0\ge\eta,\quad \norm g^2/B_0\le C/\eta,\quad
+ P x-B_0\le G(x)\quad(x\ge0).
+\end{equation}
+Set $r'=s_j/s_i$ and $\zeta=X^{-1/3}$. The intercept perturbation and the entire vertical contribution are bounded by
+\begin{align}
+ (r')^2 E_0+r'v|\ip{g}{v_i}|
+ &\le \frac{C X^{1/8}}{\eta}\big(q_0+(r')^2 B_0\big)
+ \le\zeta\big(q_0+(r')^2B_0\big).\label{eq:reserve}
+\end{align}
+Indeed $2r'\sqrt{q_0B_0}\le q_0+(r')^2 B_0$, $q_0\ge\eta$ and $\eta=\e^{22} X/2$. After dividing all values by $s_i^2$, it suffices to show for $h=\ip{g}{e_i}$ that
+\begin{equation}\label{eq:horiz}
+ r'h x\le(1-2\zeta)(q_0+(r')^2 B_0).
+\end{equation}
+One sufficient condition, by $q_0\ge\lambda x^2/(2a)$, is
+\begin{equation}\label{eq:complete}
+ (h_+)^2\le (1-2\zeta)^2\,2\lambda B_0/a,\qquad h_+=\max(h,0).
+\end{equation}
+
+\head{Horizontal directions}
+For $j<m$,
+\[
+ g=(P-\lambda_j Q)e_j-\sigma_j Q e_{j+1},\qquad P-\lambda_j Q\ge0
+\]
+by \eqref{eq:arcineq}. When $j=m$ replace $Q$ by zero only for computing $h$, since $v_m$ is orthogonal to every $e_i$. Directions $e_i,e_j$ have nonnegative inner product for equal residues modulo five, nonpositive inner product for neighboring residues, and are orthogonal otherwise. It follows that $h\le0$ except possibly for $i\equiv j$ and $i\equiv j+2$ modulo five. We treat these separately.
+
+\emph{Equal residues.} Expansion gives
+\begin{equation}\label{eq:same}
+ h=\left((P-\lambda_jQ)A_i A_j+\lambda_j Q A_i/A_j\right)\theta_{ij}
+       +(P-\lambda_j Q)D_iD_j\theta_{i-1,j-1}.
+\end{equation}
+The first coefficient is at least $P/2$. The sum of the coefficients is at most $P(1+C m X^{-1/4})$ by $A_iA_j+D_iD_j\le1$ and \eqref{eq:contraction}. If the labels differ, $h\le9\lambda^2P$, which satisfies \eqref{eq:complete}. For an arc use $B_0\ge aP/2$, $P\le c$, and for a high-index line use $B_0=A(P/c)^2$.
+
+When the labels agree, $r'=R^k e^\omega$ with $k\in\mathbb Z$ and $\omega=\tau(t_j-t_i)$. Choose $\tau_0<\kappa/8$. By \eqref{eq:code} and \eqref{eq:same},
+\[
+ h/P\le1+C m X^{-1/4}-(\kappa/2)(|t_i-t_j|+X^{-1/20})
+       \le (1-2\zeta)e^{-|\omega|}.
+\]
+Here $mX^{-1/4}+\zeta=o(X^{-1/20})$. Apply \eqref{eq:nominal} at $x/R^k$ and use \eqref{eq:grid} to get
+\[
+ R^k P x\le G(x)+R^{2k} B_0.
+\]
+Multiplication by $e^{\omega-|\omega|}\le\min(1,e^{2\omega})$ gives \eqref{eq:horiz} for every $k$, positive or negative.
+
+\emph{Two residues apart.} Suppose $i\equiv j+2$ and $j<m$. The only possible positive term is
+\[
+ h=C_{ij}Q,\qquad C_{ij}=\sigma_j A_{j+1}D_i\theta_{j+1,i-1}.
+\]
+We may take $Q>0$, so the face is on the arc. When $i\ne j+2$, the two code indices are distinct. Equations \eqref{eq:code} and \eqref{eq:contraction} imply
+\[
+ C_{ij}\le(\lambda+O(mX^{-1/4}))(1-\kappa' X^{-1/20})
+ \le\lambda(1-4\zeta).
+\]
+This also holds when one code index is zero. When $i=j+2$ the code inner product is exactly one. Here the strict decrease in \eqref{eq:taper} gives
+\begin{equation}\label{eq:exactslack}
+ \lambda_j^2-C_{ij}^2
+ =\lambda_j^2-(1+\lambda_j^2)\frac{\lambda_{j+1}^2}{1+\lambda_{j+1}^2}
+ =\frac{\lambda_j^2-\lambda_{j+1}^2}{1+\lambda_{j+1}^2}
+ \ge\lambda X^{-1/4}.
+\end{equation}
+Now $\lambda_j^2-(2\lambda\lambda_j-\lambda^2)=(\lambda_j-\lambda)^2\le m^2X^{-1/2}$ and $m^2X^{-1/2}+\zeta\lambda^2=o(\lambda X^{-1/4})$. In both cases, using $\lambda_j/\lambda=1+o(1)$, we have
+\[
+ C_{ij}^2\le(1-2\zeta)^2(2\lambda\lambda_j-\lambda^2),\qquad
+ 3u_j C_{ij}^2\le(1-2\zeta)^2\,2\lambda.
+\]
+By \eqref{eq:arcineq} and $P_j\ge\lambda_j$ this gives
+\[
+ h^2\le C_{ij}^2(1+3u_j(P-P_j))\le (1-2\zeta)^2(2\lambda P-\lambda^2).
+\]
+This is exactly \eqref{eq:complete}. No lower bound on $P_j-\lambda_j$ was used.
+
+Thus every foreign face lies below the desired value. A local subgradient $(P,-Q)$ lifts to $s_i(P e_i-Qv_i)$ at the scaled support, including convex combinations at a crossing. The corresponding scaled query has this gradient for $\Menv K$. Finally \eqref{eq:out} and \eqref{eq:match} identify each output before the last one with the next input. The lengths have already been fixed by Lemma~\ref{lem:plane}, so the scales can be chosen before constructing the directions.
+\end{proof}
+
+\subsection{Why an exactly constant tilt can fail}
+The loss of strictness in \eqref{eq:exactslack} for constant $\lambda_i$ corresponds to a genuine failure of the proposed joint realization.
+
+\begin{proposition}\label{prop:tilt}
+Replace all $\lambda_i$ by $\lambda$ in the planar construction and the directions of Lemma~\ref{lem:joint}. There are three gaps and cuts, with scales determined by \eqref{eq:match}, for which the maximum \eqref{eq:joint} fails to realize the prescribed trajectory.
+\end{proposition}
+\begin{proof}
+Take empty first and third gaps, so $Y_1=Y_3=1$. Fix $b_2,b_3>X/2$. Make the second gap consist of sufficiently many effective steps equal to one. Its $L_2$ grows without bound since each backward increment is at least $P_2>0$, while $Y_2\le X^{1/8}$. With $\sigma=\sqrt{1+\lambda^2}$ set
+\[
+ b_1=\frac{L_2 L_3}{\sigma^2(b_2-1+Y_2)}>1+a^2+X.
+\]
+Thus $s_1=s_3=1$ is consistent with \eqref{eq:match}. At $z=(a-\lambda)e_3+v_3$ the prescribed third support has value $\eta$. But $e_1\perp e_3$ and $\ip{e_2}{e_3}=-\lambda/\sigma$, so the first terminal face, with slope $(P_1-\lambda)e_1-\sigma e_2$, takes value
+\[
+ \lambda(a-\lambda)-P_1(a-\lambda)+1+\eta
+    =\eta+1-\frac{a(a-\lambda)}{b_1-1}>\eta .
+\]
+All active terms are then locally constant along $v_3$, so no subgradient can have the prescribed $v_3$ component $-1$. This obstructs the stated maximum construction even with the dynamically required scales.
+\end{proof}
+
+\section{From a chain to a test of the full list}\label{sec:test}
+Write $U=\sum_{k=1}^n h_k$ and $r=R_{n,d}(h)$. We use four scalar estimates for the size of the list and for the terminal error.
+\begin{equation}\label{eq:scalar}
+ r\ge\frac1{1+2U},\qquad
+ \sqrt r\ge\frac{(h_n-1)_+}{1+U-h_n},\qquad
+ 1+6U\lesssim n^4\sqrt r,\qquad 1\lesssim n^2\sqrt r.
+\end{equation}
+For the first two \cite{YLe}, take $f(x)=x^2/2$ for $x\le1$ and $f(x)=x-1/2$ for $x\ge1$. The start $1+2U$ ends at $1+U$ and the start $1+U-h_n$ stays in the affine region through the last query and ends at $1-h_n$. For the last two use the scalar quadratics of curvature $\sin^2 t$, giving
+\[
+ |P(t)|\le\sqrt r,\qquad P(t)=\sin t\prod_{k=1}^n (1-h_k\sin^2 t).
+\]
+Each Fourier coefficient is bounded by $\sqrt r$ by integration. The degree is at most $2n+1$. Termwise differentiation and $P'''(0)=-1-6U$, $P'(0)=1$ prove the claims.
+
+Use the parameters of Theorem~\ref{thm:converse} with $C_0\ge4096$, $C_1$ large. Suppose $r\le1$ and $X_0\le X<H$ with $Hr\le\e^{20}$. Then
+\begin{equation}\label{eq:budget}
+ \log H\le \log(2+2U)\le B,\qquad B^{-3}\le\e^2,\qquad B^4\le X^{1/512}.
+\end{equation}
+The middle inequality follows from $C_0/\e^2\le\log X\le B$.
+
+Cut before every step strictly greater than $X$, designating that step as the cut. Add one artificial last cut of size $H$ which is never executed. Each cut $b'$ has a preceding gap of full mass $S'$ consisting of the noncut steps since the previous cut or the beginning. The gap of the artificial cut has mass $S_{\rm end}$. Put
+\[
+ J=1+\#\{i:h_i>X\},\quad P_0=4\e^6 X,\quad
+ F=\sum_{\rm cuts}\log\frac{S'+P_0}{b'},\qquad M(X)=\sum_{h_k\le X}h_k.
+\]
+
+\begin{lemma}[Product estimate]\label{lem:prod}
+In dimension $d\ge C_4(1+\log(1/\e))$,
+\begin{equation}\label{eq:prod}
+ -F\le C\e^2 J+C\e^8 M(X)/X+
+       \pos{\log\frac{2H\sqrt r}{\sqrt{P_0}}}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+\head{Reading the final output}
+For a chain of real transfers take $b=b'/2$ and effective gap mass $S=S'/2$. Use Lemma~\ref{lem:joint} with initial norm one. The unscaled terminal coordinate of the last transfer is $Y_m+b_m-1$. Its scaled excess over the threshold $s_mY_m$ is $D=s_m(b_m-1)$. Let $V$ be the full mass of the suffix of the original list after this chain. Use the function
+\begin{equation}\label{eq:readout}
+ f(z)=\tfrac12\big(\Menv K(z)+H_\delta(\ip{v_m}z-s_mY_m)\big),\quad
+ H_\delta(t)=\max_{0\le w\le\delta}(tw-w^2/2),\quad \delta=D/(1+V).
+\end{equation}
+Both terms are convex, nonnegative, $1$-smooth and vanish at zero. The Huber gradient is the projection of its input onto $[0,\delta]$. Through the last cut query this gradient is zero, since earlier transfers have no $v_m$ component and the last one obeys Lemma~\ref{lem:plane}. The full steps therefore perform the required half steps.
+
+Along the $v_m$ coordinate $K$ is nonincreasing and constant above $s_mY_m$, for every choice of the other coordinates. At any query above that threshold the minimization defining $\Menv K$ keeps the $v_m$ coordinate unchanged, since doing so minimizes the quadratic term in this coordinate and achieves the lowest $K$ there. Thus the envelope gradient has zero component along $v_m$ even if other coordinates move during the suffix. The excess stays at least $\delta$ by induction and ends at $D-\delta V/2$. Hence
+\begin{equation}\label{eq:read}
+ r\ge H_\delta(D-\delta V/2)=D^2/[2(1+V)]\ge D^2/[4(1+V)].
+\end{equation}
+
+\head{One block}
+If $1\le J-1\le\lfloor B^4\rfloor$, take the whole real chain. By \eqref{eq:length}, \eqref{eq:match}, $Y_i\ge1$ and $\sigma_i\ge1$, every multiplier contributing to $D$ is at least
+\begin{equation}\label{eq:mult}
+ \frac{b-1}{L_i}
+ \ge\frac{b'}{S'+P_0}\exp(-C\e^2-C\e^8 S'/X).
+\end{equation}
+Indeed $(b-1)/(cS+2a)=(b'-2)/(cS'+4a)$ and $b'>X$. Here $V=S_{\rm end}$. Multiply the product estimate for $D$ by $H/(S_{\rm end}+P_0)$, use \eqref{eq:read} and
+$(S_{\rm end}+P_0)/\sqrt{1+S_{\rm end}}\ge\sqrt{P_0}$, and take logarithms. This proves \eqref{eq:prod}. For zero real cuts use \eqref{eq:scalar}, which implies \eqref{eq:read} with $D=1$ and $V=U$.
+
+\head{Several blocks}
+When $J-1>\lfloor B^4\rfloor$, split the real cuts into consecutive blocks of nearly equal size between $2$ and $\lfloor B^4\rfloor$, taking $\lceil(J-1)/\lfloor B^4\rfloor\rceil$ blocks. Each block is tested separately on the full list. We spend its first cut to start the chain of the remaining cuts. This avoids any constraint on the steps before this block.
+
+Specifically, let $S$ be half the mass of the entire prefix before this first cut and $b$ half the cut. Let $u_0$ be a new unit direction orthogonal to the main chain, whose first input direction is $e_1$. Set $d_0=(2+U)^{-10}$ and include the following additional face in the maximum \eqref{eq:joint}:
+\begin{equation}\label{eq:starter}
+ \ip{z}{u_0}-d_0\ip{z}{e_1}-X/100 .
+\end{equation}
+For the moment start at $(S+b)u_0$. At cumulative half mass $T\le S$ before the cut, the proposed query has coordinates $(S+b-T,Td_0)$ in this pair. Its proposed support is $(S+b-T-1,(T+1)d_0)$. The horizontal coordinate is at least $X/3$ and the face value is at least half that coordinate. The cut sends the iterate to $d_0(S+b)e_1$, fixing $s_1L_1$ for the main chain.
+
+At these initial supports, a main-chain face of scale $s$ has value at most
+\[
+ s\norm g(T+1)d_0-s^2 B_0/2
+ \le C((T+1)d_0)^2/\eta
+\]
+by \eqref{eq:nominal}, since $E_0\le B_0/2$ and its slope is orthogonal to $u_0$. This is below the value of \eqref{eq:starter}. Conversely at a main-chain support $s_i(xe_i+v v_i)$ with local value $q_0$, the extra face is bounded by
+\[
+ s_i d_0\sqrt{x^2+v^2}-X/100\le s_i^2 q_0.
+\]
+For the last inequality, $d_0^2(x^2+v^2)\le 4(X/100)q_0$ follows from $d_0\le X^{-10}$, $v\le X^{1/8}$ and $q_0\ge\max(\eta,\lambda x^2/(2a))$. This proves compatibility for arbitrary scales.
+
+Scale the entire maximum by replacing $K(z)$ with $l^2 K(z/l)$ for $l=1/(S+b)$, and scale all points and thresholds by $l$. The new initial norm is one. The extra face has zero $v_m$ component, so \eqref{eq:readout}--\eqref{eq:read} apply to the extended chain as well. Now $D$ is at least $d_0$ times the product in \eqref{eq:mult} over the other cuts of the block.
+
+For each block $\log D\le O(B)$ by \eqref{eq:read}, $r\le1$ and $V\le U$. Both $-\log d_0$ and the omitted first log ratio $\log(b'/(S'+P_0))$ are bounded above by $O(B)$. Summing over the blocks and adding the artificial log ratio, which is at most $B$, costs at most $O(J/B^3)$ in addition to the first two errors in \eqref{eq:prod}. By \eqref{eq:budget} this is $O(\e^2 J)$. All tests fit in the stated dimension, since each block uses its own function on the same space.
+\end{proof}
+
+\section{A count with a dimension-dependent exponent}\label{sec:count}
+\begin{proof}[Proof of Theorem~\ref{thm:converse}]
+Assume $r\le1$ and $Hr\le\e^{20}$. When $0<H\le X_0$, \eqref{eq:count} follows from $1+N(H)\le1+n$ by taking $C_3\ge 4$. Otherwise let
+\[
+ s=\log X_0,\qquad Y=\log H,\qquad s\le y<Y,\qquad X=e^y.
+\]
+Use $F(y),J(y),P_0(y)$ from Section~\ref{sec:test}. They are right continuous. At $Y$ take the left limits, so $J(Y)=1+N(H)$, including steps equal to $H$. Use the power potential of \cite[Sec.~3]{JH} with the artificial final cut,
+\[
+ \lambda_0=\frac{p}{2-\sqrt2},\qquad
+ \Psi(y)=\lambda_0\sum_{\rm gaps}(S')^\alpha,\qquad
+ \Gpot(y)=\Psi(y)-e^{\alpha y}F(y).
+\]
+By $\log z\le p(z^\alpha-1)$, $(S'+P_0)^\alpha\le(S')^\alpha+P_0^\alpha$ and $b'\ge X$ for every cut,
+\begin{equation}\label{eq:lowerpot}
+ \Gpot(y)\ge p\big(1-(4\e^6)^\alpha\big)e^{\alpha y}J(y)\gtrsim e^{\alpha y}J(y).
+\end{equation}
+Between jumps $P_0$ increases, so $F'\ge0$ and $\Gpot'\le-\alpha e^{\alpha y}F$.
+
+\head{Jump comparison}
+At a cut of size $h=X$ write the two adjacent gap masses as $hx,hz$. Their replacement has mass $h(1+x+z)$. Removing the cut adds to $F$ the quantity
+\[
+ \log\frac{1+x+z+t}{(x+t)(z+t)},\qquad t=P_0/h=4\e^6 .
+\]
+For clarity we verify the special case of \cite[Lem.~3.2]{JH} we use. For $x,z>0$,
+\begin{equation}\label{eq:jump}
+ \log\frac{1+x+z}{xz}\ge
+ \lambda_0((1+x+z)^\alpha-x^\alpha-z^\alpha).
+\end{equation}
+The difference is $\phi(x)+\phi(z)-\phi(1+x+z)$, where $\phi(w)=\lambda_0 w^\alpha-\log w$. The function $\phi'$ first strictly increases and then strictly decreases since $w^2\phi''(w)=1-(1-\alpha)w^\alpha/(2-\sqrt2)$. Direct substitution gives $\phi'(\rho)=\phi'(\rho^2)=1$. With either coordinate at least $\rho^2$, the difference is strictly increasing in that coordinate. We can therefore minimize on the truncated square. The difference tends to infinity at a zero side and has strictly positive outward derivative at the upper sides. At an interior minimum $\phi'(x)=\phi'(z)=\phi'(1+x+z)$, so $x=z$ lies on the increasing branch and $1+2x$ on the decreasing branch. This has the unique solution $x=z=\rho$, where the difference is zero.
+
+Apply \eqref{eq:jump} to $x+t,z+t$, now allowing $x,z\ge0$. Replacing $1+x+z+2t$ in the logarithm by $1+x+z+t$ costs at most $t$. The powers change by at most $C t^\alpha$ by subadditivity. Hence the upward jump of $\Gpot$ per removed cut is at most $C\e^{6\alpha} h^\alpha$. Ties can be removed successively in any order, with the two adjacent masses updated at each removal.
+
+\head{Integration}
+The last term in \eqref{eq:prod} is at most
+\[
+ E(y)=\pos{(Y-y)/2-7\log(1/\e)}
+\]
+by $Hr\le\e^{20}$. At $s$, $\Psi(s)\le\lambda_0 n X_0^\alpha$ by subadditivity, $M(X_0)\le nX_0$, and $E(s)\le B\lesssim n$. By \eqref{eq:prod} this gives $\Gpot(s)\lesssim n X_0^\alpha$.
+For $s\le y\le Y$,
+\begin{equation}\label{eq:mass}
+ \int_s^y e^{(\alpha-1)u} M(e^u)\dd u+
+ \sum_{X_0<h_i\le e^y} h_i^\alpha
+ \lesssim n X_0^\alpha+\int_s^y e^{\alpha u}J(u)\dd u .
+\end{equation}
+Indeed, each positive $h_i\le e^y$ contributes at most $h_i\max(X_0,h_i)^{\alpha-1}/(1-\alpha)$ to the first term, by integrating from $\max(s,\log h_i)$ to infinity. The second term is controlled by writing each $h_i^\alpha=X_0^\alpha+\int_s^{\log h_i}\alpha e^{\alpha u}\dd u$ and summing. Zero steps contribute nothing.
+
+Integrating the derivative estimate and adding the jumps, then using \eqref{eq:prod}, \eqref{eq:lowerpot}, \eqref{eq:mass} and $6\alpha>2$, yields
+\[
+ \Gpot(y)\le C n X_0^\alpha+C\int_s^y e^{\alpha u} E(u)\dd u
+                  +C_2\e^2\int_s^y \Gpot(u)\dd u .
+\]
+The constants are absolute. Take $C_2$ large enough for this bound and $\e_0$ small enough that $\beta=\alpha-C_2\e^2\ge\alpha/2$. The right side is absolutely continuous with derivative at most $Ce^{\alpha y}E(y)$ plus $C_2\e^2$ times itself almost everywhere. Use an integrating factor at $Y$ and divide by $e^{\alpha Y}$ to obtain
+\begin{align*}
+ c'(1+N(H))
+ &\le C n X_0^\alpha H^{-\beta}
+       +C\int_0^\infty e^{-\beta v}\pos{v/2-7\log(1/\e)}\dd v\\
+ &= C n X_0^\alpha H^{-\beta}+ C\frac{\e^{14\beta}}{2\beta^2}.
+\end{align*}
+Since $1+N(H)\ge1$, the last term is absorbed by further decreasing $\e_0$. This proves \eqref{eq:count}. The constants used in choosing $C_0,C_1,C_4$ concern the arc, the scalar bounds and the code, respectively, and are fixed before this last choice of $\e_0$.
+
+\head{Terminal and record bounds}
+Set $H=\e^{20}/r$, legitimate by \eqref{eq:scalar}. The one artificial cut in \eqref{eq:count} gives $r\ge\e^{20} Z^{-1/\beta}$. If $M_*:=h_n=\max_{i\le n}h_i$, put $T=Z^{1/(1+\beta)}\ge2$. For $r>\e^{20}/T$ the desired lower bound already holds. Otherwise \eqref{eq:count} applies throughout $0<u\le T$, and
+\[
+ U\le\int_0^T N(u)\dd u+M_* N(T)\le T^2/(1-\beta)+M_*T .
+\]
+If $M_*\le T$ the first scalar bound in \eqref{eq:scalar} gives $r\gtrsim T^{-2}$. If $M_*>T$, then $M_*-1\ge M_*/2$, $1+U-M_*\lesssim M_*T$ and the second bound gives the same conclusion. This proves \eqref{eq:conclusion} for $r\le1$. For $r>1$ it is immediate.
+\end{proof}
+
+\section{Achievability by a dissipation identity}\label{sec:upper}
+
+We now prove Theorem~\ref{thm:fd} independently of the converse. All local parameters, including $\e$, are chosen afresh in this part. The central observation is that a change to a connector in a balanced tree affects the logarithm of the final scale with a weight that decays with depth. The weight of its signed square in the validity proof decays only with the number of left turns. We can thus shorten connectors far along right branches at little cost in scale while imposing strong constraints on the gradients. One enlargement on an alternating path then forces a family of vectors with small positive correlations if validity fails.
+
+\subsection{Residual coordinates}
+Normalize $L=1$ by dividing the function by $L$. At a query point $y$ set $u=\nabla f(y)$ and $R=y-u$. We use a convex function $\phi$ for which
+\begin{equation}\label{eq:fdres}
+ \phi(R)=f(y)-\tfrac12\norm u^2,\qquad u\in\partial\phi(R).
+\end{equation}
+Such a common function exists for any finite run, including any additional query points and the minimizer. Indeed smooth convex interpolation gives
+\[
+ f(y')\ge f(y)+\ip{u}{y'-y}+\tfrac12\norm{\nabla f(y')-u}^2 .
+\]
+This follows by a unit descent step for $f(\cdot)-\ip u{\cdot}$ at $y'$, since $y$ minimizes that function. Rearranging gives exactly the support inequality between the two residuals, so the maximum of the finitely many affine supports realizes \eqref{eq:fdres}. The proofs below hold for every convex $\phi$ realizing these supports. A residual point belonging to a minimizer is the minimizer itself.
+
+\head{Scale}
+A list has scale $A=1+\sum h_i$. If the input is $x$ and the output has residual $R$ and gradient $u$, set
+\begin{equation}\label{eq:fdE}
+ E_A(z)=\norm{x-z}^2-\norm{R-z}^2-A^2\norm u^2-2A(\phi(R)-\phi(z)).
+\end{equation}
+Call a list valid in dimension $d$ if $E_A(z)\ge0$ for every such run, every realizing $\phi$ and every $z$ in its domain. In particular every sublist asserted to be valid can use the \emph{same} $\phi$ as the entire list. The empty list has scale one and is valid by \eqref{eq:fdres}. At a minimizer validity implies
+\begin{equation}\label{eq:fdend}
+ 2A(f(y)-f_*)+(A^2-A)\norm u^2+\norm{R-x_*}^2\le\norm{x-x_*}^2,
+ \qquad A^2\norm u^2\le\norm{x-x_*}^2 .
+\end{equation}
+The second inequality uses $\phi(R)\ge\phi(x_*)$.
+
+\subsection{Keeping the slack at a join}
+Join two lists of scales $A,B$ by a step $1+t$ with $0<t<B$. Write $(S,g)$ for the left output in residual coordinates and $(R,u)$ for the right output. The right input is $S-tg$. Put
+\[
+ C=A+B+t,\quad D=AB-Ct,\quad
+ a=\frac{S-R-tg}{B},\quad
+ \suppgap_g(z)=\phi(z)-\phi(S)-\ip g{z-S}.
+\]
+Here $C$ is the scale of the joined list, $a$ the displacement to the right residual divided by the right scale, and $\suppgap_g$ a nonnegative support gap. Use $E_A,E_B,E_C$ for the respective expressions \eqref{eq:fdE}. In an identity these symbols refer to specific sublists, even if their scales happen to be equal.
+
+\begin{lemma}[Exact join identity]\label{lem:fdjoin}
+With no validity assumption on either sublist,
+\begin{align}
+ E_C(z)={}& E_A(z)+E_B(z)+2t\suppgap_g(z)\nonumber\\
+ &+\lambda_1 E_B(S)+\lambda_2 E_B(R)+\lambda_3\suppgap_g(R)
+ +\nu\norm{g-a}^2 ,\label{eq:fdjoin}\\
+ \lambda_1={}&\frac{(A+t)C}{B(B+t)},\qquad
+ \lambda_2=\frac{(A+t)((B+t)^2+At)}{B^2(B+t)},\nonumber\\
+ \lambda_3={}&\frac{2A(A+t)}{B+t},\qquad
+ \nu=\frac{(A+t)D}{B+t} .\nonumber
+\end{align}
+In particular all $\lambda_i$ are positive.
+\end{lemma}
+\begin{proof}
+Write $\delta=\phi(S)-\phi(R)$ and $J=\norm g^2-\norm u^2$. Substitution gives
+\begin{align*}
+ E_C(z)-E_A(z)-E_B(z)-2t\suppgap_g(z)
+ &=(A+t)\big[2\delta+(A-t)\norm g^2-(C+B)\norm u^2\big],\\
+ (B-t)\big[2\delta+(A-t)\norm g^2-(C+B)\norm u^2\big]
+ &=E_B(S)+E_B(R)+2t\suppgap_g(R)+D J .
+\end{align*}
+For the second equality use $E_B(S)=t^2\norm g^2-\norm{S-R}^2-B^2\norm u^2+2B\delta$ and $E_B(R)=B^2(\norm a^2-\norm u^2)$. Expanding $S-R=tg+Ba$ in these two expressions also gives
+\[
+ J=\frac{B-t}{B+t}\norm{g-a}^2+
+ \frac{2\suppgap_g(R)}{B+t}+\frac{E_B(S)}{B(B+t)}
+ +\frac{t E_B(R)}{B^2(B+t)} .
+\]
+Substitution and collection of the four coefficients prove \eqref{eq:fdjoin}.
+\end{proof}
+The positive root $\tau=\tau(A,B)$ of $\tau(A+B+\tau)=AB$ is the silver connector parameter. It lies below $\min(A,B)$. For $0<t\le\tau$ the join of valid lists is valid, recovering the needed concatenation rule. We will prove validity for a whole tree even though one of its connectors exceeds this threshold.
+
+\section{A perturbed balanced tree}\label{sec:fdtree}
+
+\head{Addresses}
+Use the parameters
+\begin{equation}\label{eq:fdparam}
+ m=1000d,\qquad j=2m+1,\qquad k=64m,\qquad
+ \e=2^{-200k},\qquad D_*=2^{k+1}.
+\end{equation}
+A binary word indicates the path to a node, with $0$ meaning left and $1$ right. The root is $\varnothing$, the leaves are all words of length $k+1$, and $l(v)$ is the number of zeroes in $v$. Put
+\begin{equation}\label{eq:fdwords}
+ v_i=1(01)^i\quad(0\le i\le m),\qquad
+ w=v_m,\qquad c_i=v_i1^{\,k-|v_i|}\quad(0\le i<m).
+\end{equation}
+Powers of words denote repetitions. Thus the path to $w$ starts with a right turn and then alternates. At $v_i$ it goes left, while $c_i$ is the deepest internal node reached by going right throughout from $v_i$. These $m$ nodes lie in pairwise disjoint subtrees off the path.
+
+\head{Parameters}
+At every internal node use the two actual child scales $A,B$, form $\tau(A,B)$, and join them with step $1+t$ where
+\begin{equation}\label{eq:fdperturb}
+ t=(1+\e b_v)\tau(A,B),\qquad
+ b_w=1,\quad b_\varnothing=-2^{-j}/4,\quad
+ b_{c_i}=-2^{k-j}/(4m)
+\end{equation}
+and $b_v=0$ elsewhere. There are no changes among the descendants of $w$. Define $\Lambda$ as the root scale for unit leaf scales. Homogeneity of $\tau$ shows that with all leaf scales equal to $A_0$ the root scale is $A_0\Lambda$.
+
+\begin{theorem}[A valid tree with increased scale]\label{thm:fdtree}
+If all $D_*$ leaves are valid lists in dimension $d$ with the same scale, the resulting list is valid in dimension $d$. Its scale multiplier satisfies
+\begin{equation}\label{eq:fdgain}
+ (k+1)\log\rho+\frac{\e 2^{-j}}{20}\ \le\ \log\Lambda\
+ <\tfrac32(k+1)\log 2 .
+\end{equation}
+\end{theorem}
+
+We first establish the scale and coefficient estimates. The proof of validity occupies Section~\ref{sec:fdrank}.
+
+\subsection{Size of a perturbation}
+For the arithmetic take leaf scale one. Write $F=A+B+\tau$. Since $A+B\ge2\sqrt{AB}$,
+\[
+ F=\tfrac12(A+B+\sqrt{(A+B)^2+4AB})\ge\rho\sqrt{AB},
+ \qquad \tau/F=AB/F^2\le\rho^{-2}.
+\]
+Both are equalities for equal children. The gain of $\log(A+B+t)$ above $\log\rho+(\log A+\log B)/2$ is at least $\log(1+\e b_v\tau/F)$. For $v=w$ the last ratio $\tau/F$ equals $\rho^{-2}$, since its subtrees are unmodified. For the negative coefficients use the upper bound $\rho^{-2}$. All $|\e b_v|\le2^{-199k}$. For $0\le x\le.01$ use $\log(1+x)\ge.9x$ and $\log(1-x)\ge-1.1x$. Iterating the average of the child log scales gives weights $2^{-|v|}$. The resulting gain at the root is at least
+\[
+ \rho^{-2}\e\,2^{-j}(.9-1.1/4-1.1/4)\ \ge\ \e 2^{-j}/20 .
+\]
+
+At node $v$ set $\sigma_v=\rho^{k-|v|}$. The unperturbed values of $A,B,\tau,t$ are $\sigma_v,\sigma_v,\sigma_v/\rho,\sigma_v/\rho$. The unperturbed parent scale is $\rho\sigma_v$. All five actual values are within relative error $\eta=2^{-100k}$ of these values. Indeed $\tau$ and $F$ are increasing and homogeneous of degree one, by the equation for $\tau$ and the displayed formula for $F$. For $\tau$ the derivative in $A$ is $(B-\tau)/(A+B+2\tau)>0$ and the other is symmetric. Every level adds at most a factor $1\pm2^{-199k}$ to the bounds on the relative ratios. The powers $(1\pm2^{-199k})^{k+2}$ lie in $[1-\eta,1+\eta]$ by Bernoulli's inequality and $1+x\le e^x$. This proves the upper bound in \eqref{eq:fdgain}. In particular throughout the tree
+\begin{equation}\label{eq:fdshape}
+ .4\le t/A,\ t/B\le.43,\qquad \max(A,B)/C\le.43,\qquad
+ A,B\ge1 .
+\end{equation}
+
+\subsection{Weights in a full expansion}
+Expand \eqref{eq:fdjoin} recursively down to the valid leaves. At a node the $E$ terms transmit their tested points to the children. A right child is tested at every point transmitted to its parent and also at $S,R$ of its parent. A left child is tested at every inherited point. Multiple appearances of the same term are counted with multiplicity. The quantities $\nu\norm{g-a}^2$ are independent of the test point. Thus their total coefficients in the expansion at the root are
+\begin{equation}\label{eq:fdweight}
+ \Omega_v=\nu_v
+ \prod_{\substack{\text{ancestors where the}\\\text{path to }v\text{ goes right}}}
+   (1+\lambda_1+\lambda_2).
+\end{equation}
+All other terms are nonnegative. Every internal node satisfies \eqref{eq:fdweights1} and \eqref{eq:fdweights2}.
+\begin{align}
+ \lambda_1,\lambda_2,\lambda_3&\ge1,\qquad 2t\ge.8,\label{eq:fdweights1}\\
+ \tfrac12\rho^{2(k-l(v))}\e |b_v|
+ &\le |\Omega_v|\le 2\rho^{2(k-l(v))}\e |b_v|,\qquad
+ \sgn\Omega_v=-\sgn b_v .\label{eq:fdweights2}
+\end{align}
+At the unperturbed values the $\lambda$'s are $\rho,\rho,2\sigma_v$ and $1+2\rho=\rho^2$. In the formulas for them in \eqref{eq:fdjoin}, all sums have nonnegative coefficients. Each ratio to its unperturbed value lies between $(1-\eta)^3/(1+\eta)^3$ and its reciprocal, hence within $10\eta$ of one. In $\nu$ use
+\[
+ AB-Ct=-(t-\tau)(A+B+t+\tau)
+       =-\e b_v\tau(A+B+t+\tau).
+\]
+After removing $-\e b_v$, the value at the unperturbed parameters is
+$2\rho^{-1}(1+\rho^{-1})\sigma_v^2$, between $1.17\sigma_v^2$ and $1.18\sigma_v^2$. The same relative bounds apply. The cumulative error factors lie between $(1-10\eta)^{k+1}>.99$ and $(1+10\eta)^{k+1}<1.01$. Finally, the number of right turns is $|v|-l(v)$. This proves \eqref{eq:fdweights1}--\eqref{eq:fdweights2}, including the zero coefficients.
+
+\section{The rank argument}\label{sec:fdrank}
+Throughout the proof $v$ as a subscript denotes a tree node. Denote its end residual and gradient by $R_v,u_v$ and those of its left child by $S_v,g_v$. In addition to $a_v$ from Lemma~\ref{lem:fdjoin}, use the vectors
+\begin{equation}\label{eq:fdq}
+ Q_v=\frac{S_v-R_v}{B_v+t_v},\quad V_v=g_v-Q_v,\quad
+ \theta_v=t_v/B_v,\qquad a_v=Q_v-\theta_v V_v .
+\end{equation}
+Here $B_v$ is the right scale. In particular $Q_v$ is a convex combination of $g_v,a_v$.
+
+\subsection{Consequences of a failed test}
+Suppose that the root fails validity at a point $z$. Normalize the leaf scale $A_0$ to one for the algebra. Divide the scales and the $t$ parameters by $A_0$, and multiply all slopes and $\phi$ by $A_0$. This preserves each $E$, the identity for the right input $S-tg$ and all support relations. No assertion that the rescaled data constitute new gradient queries is needed. The proof uses only these algebraic identities, validity at the leaves and the common supports.
+
+The only negative term in the full expansion is at $w$. Thus $\norm{g_w-a_w}>0$. Rescale all positions and slopes by the reciprocal of this norm, scaling function values by the square of the same factor. This multiplies all terms by the same positive number. We now have
+\[
+ \norm{g_w-a_w}=1,\qquad
+ \De=2\rho^{2(k-m)}\e\le2^{-190k}.
+\]
+Since $l(w)=m$, the sum of all positive terms is less than $\De$ by \eqref{eq:fdweights2}. Comparing the terms from the root and the nodes $c_i$ to this upper bound gives
+\begin{equation}\label{eq:fdsmall}
+ \norm{g_\varnothing-a_\varnothing}^2\le16\,2^j\rho^{-2m},\qquad
+ \norm{g_{c_i}-a_{c_i}}^2\le16m\,2^{j-k}\qquad(0\le i<m).
+\end{equation}
+For the second inequality use $l(c_i)=i\le m$.
+
+At each point tested in the expansion the corresponding sublist satisfies $|E|\le\De$. Indeed the weight of every occurrence of an $E$ term is at least one by \eqref{eq:fdweights1}. The expansion below that occurrence has both its positive sum and the absolute value of its negative sum bounded by $\De$, even before applying the weight. In particular this applies even to intermediate lists containing $w$ whose validity has not been established. In fact at \emph{any} other point of the domain that same sublist has $E\ge-\De$, since the total coefficient of its only possible negative term does not depend on the point and is at most the global one in magnitude.
+
+\head{Three affine functions at each node}
+Call a point inherited by $v$ if $E$ for the list at $v$ is tested there in the expansion. Associate to $g_v$ its genuine affine support through $S_v$. At each inherited point and at $S_v,R_v$, its gap below $\phi$ is in $[0,2\De]$ by \eqref{eq:fdjoin} and \eqref{eq:fdweights1}. Associate to $a_v$ the affine function through the value of $\phi$ at $R_v$ with slope $a_v$. It need not be a true support. The identity
+\begin{equation}\label{eq:fdapprox}
+ E_{B_v}(y)-E_{B_v}(R_v)
+ =2B_v\big(\phi(y)-\phi(R_v)-\ip{a_v}{y-R_v}\big)
+\end{equation}
+shows that its gap at the same points has absolute value at most $\De$. Indeed the right child is tested at all those points, and $B_v\ge1$. Also
+\[
+ \big|\norm{a_v}^2-\norm{u_v}^2\big|\le\De
+\]
+from $E_{B_v}(R_v)$. Use the corresponding convex combination for $Q_v$. Each of the three gaps at the indicated points is in $[-\De,2\De]$.
+
+\head{Subtracting the common component}
+Write $Q=Q_\varnothing$. Comparing the affine functions at $S_v,R_v$ yields
+\begin{equation}\label{eq:fdlocal}
+ |\ip{V_v}{Q_v}|\le6\De .
+\end{equation}
+Indeed the difference of two affine values changes by at most $6\De$ between these points, whose displacement is $(B_v+t_v)Q_v$. The right turn at the root ensures that its entire right subtree inherits both $S_\varnothing$ and $R_\varnothing$. The same comparison, now with the affine function of slope $Q$ at those two points, gives
+\begin{equation}\label{eq:fdcommon}
+ |\ip{b-Q}{Q}|\le6\De,\qquad b\in\{g_v,a_v,Q_v\}
+\end{equation}
+for every $v$ in that subtree. The bound also holds at the root. Neither estimate contains an error proportional to $\norm Q$.
+
+For each such node, \eqref{eq:fdq}--\eqref{eq:fdcommon} imply
+\begin{align}
+ \left|\norm{u_v}^2-\norm Q^2-\norm{Q_v-Q}^2-\theta_v^2\norm{V_v}^2\right|
+ &\le40\De,\label{eq:fdUnorm}\\
+ \left|\norm{g_v}^2-\norm Q^2-\norm{Q_v-Q}^2-\norm{V_v}^2\right|
+ &\le40\De.\label{eq:fdGnorm}
+\end{align}
+For instance, expand $\norm{a_v}^2$ about $Q_v$, using \eqref{eq:fdlocal} on the cross term and \eqref{eq:fdcommon} in $\norm{Q_v}^2-\norm Q^2$. Replacing $\norm{a_v}^2$ by $\norm{u_v}^2$ costs at most $\De$. The other calculation uses $g_v=Q_v+V_v$.
+
+\subsection{Growth on the alternating path}
+Define
+\begin{equation}\label{eq:fdlength}
+ U_i^2=\norm{u_{v_i}}^2-\norm Q^2+128\De\quad(0\le i\le m),
+ \qquad P_i=g_{c_i}-Q\quad(0\le i<m).
+\end{equation}
+Take the positive square root for $U_i$, which exists by \eqref{eq:fdUnorm}. The identities of terminal gradients are
+\[
+ u_{v_0}=u_\varnothing,\qquad
+ u_{v_{i+1}}=g_{v_i},\qquad u_{c_i}=u_{v_i}.
+\]
+The first and last follow by going right only, and the middle one follows by going left and then right. We claim
+\begin{equation}\label{eq:fdgrowth}
+ U_0\le6(2/\rho)^m,\quad U_m\ge1/4,\quad
+ U_{i+1}\le3U_i,\quad U_i\ge3^{-m}/4 .
+\end{equation}
+At the root use \eqref{eq:fdUnorm} and \eqref{eq:fdsmall}, giving $U_0^2\le16\,2^j\rho^{-2m}+168\De$. At $w$, $\norm{V_w}=1/(1+\theta_w)$, so $U_m\ge\theta_w/(1+\theta_w)>1/4$. For one transition, put $v=v_i$. Then
+\begin{align*}
+ U_i^2&\ge\norm{Q_v-Q}^2+.16\norm{V_v}^2+88\De,\\
+ U_{i+1}^2&\le\norm{Q_v-Q}^2+\norm{V_v}^2+168\De .
+\end{align*}
+These prove the third inequality, and iteration backwards gives the fourth.
+
+Applying \eqref{eq:fdUnorm}--\eqref{eq:fdGnorm} to $c_i$ and using \eqref{eq:fdcommon} gives
+\[
+ \left|\norm{P_i}^2-U_i^2\right|
+ \le\norm{V_{c_i}}^2+256\De\le16m\,2^{j-k}+256\De .
+\]
+By \eqref{eq:fdparam} this is below $.01(3^{-m}/4)^2$. For example $m\le 2^m$, $j\le3m$ and $3^m<2^{2m}$ suffice. Thus
+\begin{equation}\label{eq:fdP}
+ .99U_i\le\norm{P_i}\le1.01U_i,\quad
+ \norm{P_0}\le7(5/6)^m,\quad \norm{P_{m-1}}\ge1/16,\quad
+ \norm{P_{i+1}}\le4\norm{P_i}
+\end{equation}
+whenever the indicated indices exist.
+
+\subsection{A one-sided angle bound}
+For $0\le i<l<m$, $g_{c_l}$ has support gap at most $2\De$ at $R_{v_i}$. Indeed $v_i$ is a right child, so its end residual, equal to its parent's, was transmitted to its entire subtree. Both $c_i$ and $c_l$ belong to that subtree. In addition $R_{c_i}=R_{v_i}$. At $S_{c_i}$ the support of $g_{c_i}$ is active and that of $g_{c_l}$ is below or equal to it. Subtracting their values at $R_{c_i}$ shows
+\[
+ \ip{g_{c_l}-g_{c_i}}{Q_{c_i}}\le2\De/(B_{c_i}+t_{c_i})\le2\De.
+\]
+Since $\norm{V_{c_i}}\le4\sqrt{m\,2^{j-k}}$, subtraction of $Q$ by \eqref{eq:fdcommon} now gives
+\begin{equation}\label{eq:fdoneway}
+ \ip{P_l-P_i}{P_i}
+ \le20\De+4\sqrt{m\,2^{j-k}}\norm{P_l-P_i}.
+\end{equation}
+
+Starting with $P_0$, select the next vector at the first later index whose norm is at least twice the last selected norm. Stop when no such index remains. Successive selected norms have ratios between 2 and 8 by \eqref{eq:fdP}. The number $s$ of selected vectors is at least $m/16$, since
+\[
+ 2\cdot8^{s-1}\ge\frac{\norm{P_{m-1}}}{\norm{P_0}}
+ \ge (6/5)^m/112>2^{m/5}.
+\]
+For the last inequality use $(6/5)^4>2$ and $m\ge1000$. Relabel their unit directions $b_1,\ldots,b_s$. For $1\le i<l\le s$,
+\begin{equation}\label{eq:fdrank}
+ \ip{b_l}{b_i}\le 2^{-(l-i)}+2^{-m}.
+\end{equation}
+Indeed divide \eqref{eq:fdoneway} at the original indices by the two norms. Each norm is at least $3^{-m}/5$ by \eqref{eq:fdgrowth}--\eqref{eq:fdP}. The additive error is at most
+$500\De\,3^{2m}+40\cdot3^m\sqrt{m\,2^{j-k}}<2^{-m}$.
+
+Let $G$ be the Gram matrix of these unit vectors. By summing the geometric series in each row of \eqref{eq:fdrank}, the sum of the positive entries is at most $3s+s^2 2^{-m}\le4s$. The sum of all entries is a squared norm and hence nonnegative. Thus the sum of the absolute values of the negative entries is at most $4s$ as well. Since the entries have magnitude at most one,
+\[
+ \operatorname{tr}(G^2)\le8s,\qquad
+ d\ge\operatorname{rank}G\ge
+ \frac{(\operatorname{tr}G)^2}{\operatorname{tr}(G^2)}
+ \ge s/8\ge m/128>d.
+\]
+The middle bound is Cauchy--Schwarz on the nonzero eigenvalues. This contradiction proves Theorem~\ref{thm:fdtree}. The perturbation parameter is fixed throughout this argument.\hfill$\square$
+
+\section{Schedules at prescribed and unknown horizons}
+Start with the empty list $\pi_0$. To form $\pi_{i+1}$, apply Theorem~\ref{thm:fdtree} to $D_*$ copies of $\pi_i$. The list $\pi_i$ is valid, has length $D_*^i-1$ and has scale $\Lambda^i$. Indeed a full binary tree with $D_*$ leaves adds $D_*-1$ connectors. Define
+\begin{equation}\label{eq:fdp}
+ \rate=\frac{\log\Lambda}{\log D_*},\qquad
+ \alpha_d=1/\rate,\qquad \arate=2/(1+\alpha_d).
+\end{equation}
+By \eqref{eq:fdgain},
+\[
+ \rate-p\ge\frac{2^{-200k-j}}{20(k+1)\log2}\ge 2^{-13000000d}.
+\]
+Here $k=64000d$, $j=2000d+1$ and $20(k+1)\le2^{22d}$. In particular $\log\Lambda=O(d)$ with an absolute constant.
+
+For a prescribed $N$ take the largest $i$ with $D_*^i\le N+1$, then append unit steps after $\pi_i$ to length $N$. Since $\Lambda^i>(N+1)^{\rate}/\Lambda$, the endpoint estimate \eqref{eq:fdend} and monotonicity of unit steps prove part (i) of Theorem~\ref{thm:fd}.
+
+\subsection{The cost of stopping inside a tree}
+One cannot assert that every internal sublist is valid. A proper subtree might contain the enlarged step and none of the compensating shorter steps. We quantify its possible deficit before passing to arbitrary stopping times.
+
+In this subsection a subtree is any node of the full binary recursion of $\pi_i$, including internal nodes of any of its constituent trees and the empty leaves. It has actual scale $C\ge1$. Suppose first that a connector $1+t_0$ is taken from a point $x$ with gradient $g$ and residual $r=x-g$. The input to the subtree is $r-t_0g$. For its output $(R,u)$ we have
+\begin{align}
+ \norm{R-r+Cg}^2+C^2\norm u^2
+  &\le (t_0^2+C^2)\norm g^2-E_C(r), \label{eq:fdlocalbound}\\
+ 2C(\phi(R)-\phi(r))+C^2\norm u^2
+  &\le t_0^2\norm g^2-E_C(r). \label{eq:fdlocalf}
+\end{align}
+The first inequality follows by $\phi(R)-\phi(r)\ge\ip g{R-r}$ and completing a square in \eqref{eq:fdE}. The second drops a squared norm. We may include $x$ in the common residual model, as in \eqref{eq:fdres}.
+
+\begin{lemma}\label{lem:fdpartial}
+If $t_0\ge C/3$, the following hold.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item For the completed subtree and every $z$, $E_C(z)\ge-.01t_0^2\norm g^2$.
+\item For every prefix consisting of the connector and zero or more steps of the subtree, ending at $y$,
+\[
+ 2(f(y)-f(x))\le3t_0^2\norm g^2 .
+\]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (i) a complete $\pi_l$ already has nonnegative $E$. For any other node, consider just the single tree from Section~\ref{sec:fdtree} in which it is internal, treating that tree's leaves as complete valid lists of a common scale $A_0$. If the subtree excludes $w$, all its join coefficients in \eqref{eq:fdjoin} are nonnegative. Otherwise descend from its root to $w$. On a left turn the preceding connector and its initial point do not change. On a right turn, first finish a left sublist of scale $A$ which excludes $w$ and is therefore valid. If the preceding connector parameter is $t_{\rm in}$, the current gradient before it is $g_{\rm in}$ and the next connector parameter is $t$, the gradient $g_{\rm left}$ immediately before $1+t$ satisfies
+\begin{align}
+ t^2\norm{g_{\rm left}}^2
+ &\le(t/A)^2\big(1+(A/t_{\rm in})^2\big)t_{\rm in}^2\norm{g_{\rm in}}^2
+ \le\tfrac12 t_{\rm in}^2\norm{g_{\rm in}}^2.\label{eq:fdpass}
+\end{align}
+Indeed \eqref{eq:fdlocalbound} applies with $C=A$ and $E_A(r)\ge0$, and \eqref{eq:fdshape} gives
+$.43^2(1+(3\cdot.43)^2)<1/2$. The next parameter $t$ is at least a third of the right scale. Hence the condition on the incoming step always holds.
+
+At $w$ finish its valid left child using \eqref{eq:fdpass} once more. We have $t_w^2\norm{g_w}^2\le t_0^2\norm g^2$. Its right child of scale $B$ is valid as well. Applying \eqref{eq:fdlocalbound} to that child from the point with residual $S_w$ gives
+\[
+ \norm{a_w}\le
+ (1+t_w/B+\sqrt{1+(t_w/B)^2})\norm{g_w}\le3\norm{g_w}.
+\]
+Here we used $a_w=(S_w-R_w-t_w g_w)/B$ and a triangle inequality. The negative contribution to $E_C(z)$ has absolute value at most
+\[
+ 2\rho^{2k}\e A_0^2\norm{g_w-a_w}^2
+ \le 200\rho^{2k}\e\, t_0^2\norm g^2
+ < .01 t_0^2\norm g^2 .
+\]
+This uses $t_w\ge.4 A_0$ and \eqref{eq:fdweights2} with the factor $A_0^2$ restored. Starting the expansion below the root can only remove factors of at least one in \eqref{eq:fdweight}. This proves (i).
+
+For (ii), if the whole subtree is taken, use \eqref{eq:fdlocalf} and (i) to obtain
+\[
+ 2(f(y)-f(x))\le 1.01t_0^2\norm g^2/C-(C-1)\norm u^2-\norm g^2
+ \le1.01t_0^2\norm g^2,
+\]
+since $C\ge1$ and $f(y)=\phi(R)+\norm u^2/2$. This includes the empty leaf. Use induction for a partial subtree. If the stopping point is at or before the end of its left child, use the induction hypothesis there with the same incoming connector. Otherwise finish the left child at cost at most $1.01t_0^2\norm g^2$. Now \eqref{eq:fdpass} holds with $1.01$ in place of $1$ inside the parentheses, using (i) at the left child even when it is not valid. We still have $.43^2(1.01+(3\cdot.43)^2)<1/2$. Apply the induction hypothesis after the next connector. The resulting coefficient is at most $1.01+3/2<3$.
+\end{proof}
+
+\subsection{One infinite schedule}
+At time zero take the empty list, of scale $A=1$. After any completed prefix of scale $A$ choose the largest power $B=\Lambda^i\le\sqrt A$ and append
+\begin{equation}\label{eq:fdschedule}
+ 1+B/3,\quad\pi_i,\qquad
+ A_{\rm next}=A+4B/3 .
+\end{equation}
+The choice uses only the current scale. Since $B\le A$ and $(B/3)(A+4B/3)\le AB$, Lemma~\ref{lem:fdjoin} gives validity at every completion. By \eqref{eq:fdend} and Lemma~\ref{lem:fdpartial}, for any time $N$ between this and the next completion, including both endpoints,
+\[
+ R_{N,d}\le 1/A+3(B/3)^2/A^2\le 2/A .
+\]
+The new piece takes $B^{\alpha_d}$ steps. For $\xi=(1+\alpha_d)/2$ the bounds $A_{\rm next}\le 7A/3$ and $B>\sqrt A/\Lambda$ imply, with absolute constants,
+\[
+ A_{\rm next}^\xi-A^\xi\gtrsim A^{(\alpha_d-1)/2} B
+ \ge \Lambda^{\alpha_d-1} B^{\alpha_d}.
+\]
+Sum up to the next completion to get $N\lesssim\Lambda^{1-\alpha_d}A^\xi$. Since $\log\Lambda=O(d)$, this proves part (ii) of Theorem~\ref{thm:fd}.
+
+\section{Consequences and limitations}
+The two mechanisms have different roles. On the converse side, the ability to traverse arbitrarily long gaps is what makes the dimension bound independent of the horizon. In particular $m$ may grow with $X$ even at fixed dimension. On the constructive side, the rank obstruction is already enough to certify a single finite tree. Its repeated application compounds a strict scale gain into a change of polynomial exponent.
+
+The finite estimates in Theorem~\ref{thm:converse} contain a parameter-dependent prefactor and a power of $1+\log n$. The exponent comparison in Theorem~\ref{thm:main} holds in each fixed dimension. The anytime claim uses a single infinite sequence for that dimension. It does not determine the best performance of one sequence tested in a dimension that grows with time. The converse uses nonnegativity, both in traversing gaps and in integrating their masses. The constructive schedules use exact real arithmetic and have extremely large initial block sizes. We leave open the exact optimal exponents at individual dimensions and whether $q_d^\star=2p_d^\star/(1+p_d^\star)$.
+
+\section*{AI Disclosure}
+ChatGPT 6.3 Astra was used in the proof process. A rigorous audit of its contributions is ongoing.
+
+\begin{thebibliography}{99}
+\small\raggedright\setlength{\itemsep}{3pt}
+\bibitem{AP} J. M. Altschuler and P. A. Parrilo.
+\href{https://arxiv.org/abs/2309.16530}{Acceleration by stepsize hedging II: Silver stepsize schedule for smooth convex optimization}.
+arXiv:2309.16530.
+\bibitem{Bell} L. Bell.
+\href{https://www.primalspace.me/papers/gradient-descent-dimension-gaps/horizon-dimension-bounds.pdf}{Predetermined gradient descent: Horizon, dimension, and step signs}.
+Manuscript, 2026.
+\bibitem{JH} Y. Jeong and Y. Hong.
+\href{https://arxiv.org/abs/2611.30100v2}{Silver rate is sharp for gradient descent}.
+arXiv:2611.30100v2, 2026.
+\bibitem{JCY} M. Jung, H. Cho and C. Yun.
+\href{https://arxiv.org/abs/2609.04032v2}{Stronger lower bounds for (non-)anytime acceleration of gradient descent}.
+arXiv:2609.04032v2, 2026.
+\bibitem{KS} G. Kornowski and O. Shamir.
+\href{https://proceedings.mlr.press/v247/kornowski24a.html}{Open problem: Anytime convergence rate of gradient descent}.
+COLT, PMLR 247, 5335--5339, 2024.
+\bibitem{NN} A. Naor and O. Neiman.
+\href{https://arxiv.org/abs/1012.2307}{Assouad's theorem with dimension independent of the snowflaking}.
+Rev. Mat. Iberoam. 28, 1123--1142, 2012.
+\bibitem{THG} A. B. Taylor, J. M. Hendrickx and F. Glineur.
+\href{https://arxiv.org/abs/1502.05666}{Smooth strongly convex interpolation and exact worst-case performance of first-order methods}.
+Mathematical Programming 161, 307--345, 2017.
+\bibitem{YLe} Y. Ye and K. Liu.
+\href{https://arxiv.org/abs/2609.02855v2}{Improved gradient descent lower bounds beyond Nesterov}.
+arXiv:2609.02855v2, 2026.
+\bibitem{YL} Y. Ye and K. Liu.
+\href{https://arxiv.org/abs/2609.09152v3}{Silver rate is (almost) optimal for gradient descent}.
+arXiv:2609.09152v3, 2026.
+\bibitem{ZJ} Z. Zhang and R. Jiang.
+\href{https://arxiv.org/abs/2410.12395v2}{Accelerated gradient descent by concatenation of stepsize schedules}.
+arXiv:2410.12395v2, 2026.
+\bibitem{ZLDC} Z. Zhang, J. D. Lee, S. S. Du and Y. Chen.
+\href{https://proceedings.mlr.press/v291/zhang25a.html}{Anytime acceleration of gradient descent}.
+COLT, PMLR 291, 5991--6013, 2025.
+\end{thebibliography}
+\end{document}
